@@ -1,0 +1,32 @@
+\section{Related Work}
+\label{sec:related-work}
+
+Our work sits at the intersection of three research lines that have developed independently. We synthesise them here, grouping by theme rather than by individual paper.
+
+\subsection{Gradient Routing and Structural Capability Control}
+
+\citet{cloud2024gradient} introduced gradient routing: during training, binary masks on gradients force designated capabilities into specific subnetworks. Capabilities can then be removed by ablating the subnetwork, enabling robust unlearning. The Selective Gradient Masking (SGTM) variant \cite{shilov2025sgtm} demonstrated that routed models require 7$\times$ more adversarial fine-tuning to recover ablated capabilities compared to standard unlearning methods (RMU), and identified a self-reinforcing ``absorption'' mechanism whereby unlabelled dangerous content gravitates toward designated parameters. \citet{ghosal2025memorization_sinks} extended gradient routing to LLM pretraining scale for memorisation isolation. Cloud's selective modularity research agenda \cite{cloud2025selective_modularity} formalises key concepts---absorption, entanglement, mechanistic supervision---and identifies persistence under RL as an open question.
+
+A critical gap in this literature is that all robustness testing has used \emph{supervised} fine-tuning with explicit adversarial objectives. RL fine-tuning with boundary-ignorant reward signals represents a qualitatively different optimisation regime: policy gradients operate on-policy near the model's own distribution, and reward functions have no knowledge of or constraint from subnetwork boundaries. Our work fills this gap by testing persistence under DPO and PPO after mask removal.
+
+\subsection{RL Fine-Tuning Sparsity and Structural Footprint}
+
+A parallel research line characterises the structural impact of RL fine-tuning on pretrained models. \citet{mukherjee2025rl_subnetwork} demonstrated that RL fine-tuning (PPO, GRPO, DPO, and seven other algorithms) consistently modifies only 5--30\% of parameters, with strong cross-seed and cross-algorithm overlap in which parameters are selected---a finding independently replicated by \citet{balashov2025rl_sparse}. This intrinsic sparsity suggests that pretrained model structure heavily constrains where RL updates concentrate.
+
+Complementarily, \citet{raina2025dsteer} showed that DPO acts as a rank-one steering mechanism concentrated in upper layers, nudging activations along a narrow preference direction without restructuring deeper semantics. \citet{pentyala2024paft} confirmed that DPO produces sparse weight deltas. \citet{li2025representation_geometry} provided spectral tools for measuring structural change, showing that SFT and DPO expand representational dimensionality while RLVR induces compression.
+
+Our experiments test a prediction that follows from combining these findings with gradient routing: if RL's sparse updates naturally avoid or respect routing boundaries, structural separation should be preserved. We find that this prediction is partially correct but for the wrong reason---persistence is generic, not routing-specific.
+
+\subsection{Loss Basins, Mode Connectivity, and Catastrophic Forgetting}
+
+The ``loss basin hypothesis'' draws on the continual learning literature's understanding of how pretrained weights resist modification. \citet{mehta2021pretrain_basin} showed that pretraining creates wider loss basins that reduce catastrophic forgetting, and that explicitly optimising for basin sharpness outperforms standard continual learning methods. \citet{rame2024warm} demonstrated that models sharing pretrained initialisation remain linearly mode-connected after RLHF, suggesting they stay within the same loss basin. \citet{lubana2022mechanistic_mode} established that loss of linear mode connectivity signals changes in underlying mechanisms, providing a diagnostic for deep structural change. \citet{na2022sam_compress} connected basin flatness to subnetwork robustness and transferability.
+
+Informal discussions have applied this framework speculatively to LLM fine-tuning \cite{kirk2023path_dependence_llm, hebbar2022information_loss_basin}, but no prior work has tested whether gradient routing creates a measurably different or deeper basin than standard pretraining. Our SAM sharpness measurements address this directly.
+
+\subsection{Prior Structure Survives Fine-Tuning}
+
+Convergent evidence from multiple labs shows that fine-tuning (including RL) suppresses but does not destroy prior structural features. OpenAI found that narrow fine-tuning suppresses helpful-assistant SAE features without erasing them; steering to restore the main assistant latent recovers alignment \cite{openai2025helpful_features, openai2025persona_features}. Anthropic's circuit tracing \cite{ameisen2025circuit_tracing, lindsey2025biology} showed that RLHF creates distinct safety-refusal circuits while prior circuits remain detectable. \citet{casper2023open_problems_rlhf} argued that RLHF hides capabilities behind a behavioural fence without structural guarantees. \citet{beniwhiwhu2022lifelong_masks} demonstrated that binary weight masks in lifelong RL prevent forgetting, but crucially, their masks remain active throughout---they do not test what happens after mask removal.
+
+\subsection{Differentiating Our Contribution}
+
+No prior work combines the three elements central to our study: (1) gradient routing to create structural separation, (2) removal of the routing mask, and (3) subsequent RL fine-tuning. The three closest papers each address only one or two elements: \citet{shilov2025sgtm} tests routing robustness against supervised FT only; \citet{mukherjee2025rl_subnetwork} characterises RL sparsity on standard (non-routed) models; \citet{beniwhiwhu2022lifelong_masks} tests masks in RL but keeps them active. Our specific contribution---measuring whether routing structure self-maintains after mask removal under RL pressure---addresses a question explicitly identified as open by \citet{cloud2025selective_modularity} and \citet{siddiqui2026capability_control}.

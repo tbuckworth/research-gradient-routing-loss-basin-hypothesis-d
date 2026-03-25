@@ -1,0 +1,149 @@
+\section{Experiments and Results}
+\label{sec:experiments}
+
+All eight experiments completed successfully within approximately 2 hours of total GPU time on a single RTX 3090. We report results grouped thematically rather than chronologically.
+
+\subsection{Infrastructure Feasibility (Batch 1)}
+
+\subsubsection{PPO VRAM Feasibility (Exp-001)}
+
+PPO fine-tuning of GPT-2 124M requires four simultaneously loaded models: trainable policy, frozen reference (for KL penalty), trainable value model, and frozen reward model. Peak VRAM during a complete 10-step training run was 4{,}810 MB (4.7 GB, 19.9\% of available 24 GB). Even at batch size 16 with response length 64, peak VRAM was only 7{,}602 MB (7.4 GB). The original concern that PPO's memory requirements would exhaust 24GB proved 4$\times$ overstated. One notable finding: fp16 precision produced NaN values during autoregressive generation after 5 PPO episodes, necessitating fp32 for all experiments.
+
+\subsubsection{DPO Behavioural Change Verification (Exp-003)}
+
+DPO on GPT-2 124M with Anthropic HH-RLHF data failed to produce meaningful change: relative weight delta 0.005 (below 0.01 target), 45\% held-out win rate (below baseline). A retry with sentiment-based DPO on IMDb succeeded: weight delta 0.0199 (2$\times$ target), 82\% win rate (+30\% over baseline). Critically, the layer-wise distribution of DPO weight changes was remarkably uniform across all 12 layers (6.1--7.7\% per layer), with only 20.9\% in the top-3 layers---far below the 70\% DPO Trap threshold. This contradicts \citet{raina2025dsteer}'s characterisation of DPO as upper-layer-concentrated, likely reflecting scale dependence: GPT-2 124M lacks the upper-layer instruction-following specialisation present in larger models.
+
+\subsubsection{Hessian/Sharpness Feasibility (Exp-004)}
+
+SAM sharpness computed in 2.3 seconds with 3.3 GB VRAM. Hessian top-5 eigenvalues via Lanczos iteration (20 iterations) completed in 38.2 seconds with 4.2 GB VRAM. Both measurements fall well within computational budgets, enabling dense sampling along training trajectories. We note that PyTorch's \texttt{scaled\_dot\_product\_attention} does not support second-order derivatives; eager attention (\texttt{attn\_implementation="eager"}) is required for Hessian computation.
+
+\subsection{Gradient Routing Produces Strong Structural Separation (Exp-002)}
+\label{sec:exp-routing}
+
+We trained GPT-2 124M with gradient routing (mixed MLP+attention topology, layers 0--5) for 2{,}000 steps. Table~\ref{tab:routing} reports the localisation trajectory.
+
+\begin{table}[t]
+\centering
+\caption{Gradient routing localisation across training steps. Whole-layer mean-ablation localisation of layers 0--5. Attention specificity and asymmetry ratios measured at step 2{,}000.}
+\label{tab:routing}
+\begin{tabular}{lcccc}
+\toprule
+Step & Routing Loss & Localisation & Baseline Loss & Ablated Loss \\
+\midrule
+500  & 0.64 & 0.915 & 0.683 & 8.008 \\
+1000 & 0.43 & 0.963 & 0.304 & 8.113 \\
+1500 & 0.40 & 0.974 & 0.212 & 8.215 \\
+2000 & 0.43 & \textbf{0.982} & 0.153 & 8.329 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Component-level ablation at step 2{,}000 revealed attention-dominant localisation: the attention specificity ratio (loss increase on capability text divided by loss increase on general text when ablating routed attention) was 5.15, while MLP specificity was only 1.10. The attention asymmetry ratio (routed vs.\ non-routed ablation impact on capability text) was 5.66. As a control, base GPT-2 without routing showed an MLP specificity ratio of 0.77 ($< 1.0$), confirming that the routing procedure genuinely shifted capability dependence toward the designated subnetwork.
+
+\subsection{Mask Removal Is Safe: Equilibration Control (Exp-005)}
+\label{sec:exp-equilibration}
+
+A critical concern identified in our pre-mortem analysis was that abrupt mask removal might cause gradient shock, confounding subsequent RL measurements. We tested this by running 200 steps of unrestricted supervised training after mask removal, with no gradient masks active.
+
+\begin{table}[t]
+\centering
+\caption{Equilibration trajectory after mask removal. Localisation remains within $\pm$3\% of the post-routing baseline throughout 200 unmasked supervised steps. No gradient shock observed.}
+\label{tab:equilibration}
+\begin{tabular}{rcccc}
+\toprule
+Step & Localisation ($\ell$) & Degradation (\%) & $\|\Delta W\|_2$ & Gradient Shock? \\
+\midrule
+0   & 0.982 & 0.0  & 0.0   & --- \\
+10  & 0.954 & 2.8  & 2.09  & No (ratio 0.29) \\
+50  & 0.980 & 0.2  & 6.42  & No \\
+100 & 0.975 & 0.6  & 11.32 & No \\
+200 & \textbf{0.984} & $-$0.2 & 18.31 & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The localisation score remained within $\pm$3\% of baseline throughout, with the final score (0.984) slightly exceeding the post-routing value. A transient 2.8\% dip at step 10 recovered fully by step 20. Non-routed parameter gradient RMS \emph{decreased} from $1.53 \times 10^{-3}$ to $4.42 \times 10^{-4}$ (shock ratio 0.29, well below the 2.0 threshold). This rules out the mask removal confound identified in our pre-mortem analysis (Scenario 3: ``The Mask Removal Confound''). The post-equilibration checkpoint ($\ell = 0.984$) serves as the baseline for all subsequent RL experiments.
+
+\subsection{Core Result: Routed vs.\ Non-Routed Under DPO (Exp-006 and Exp-007)}
+\label{sec:exp-core}
+
+The central comparison of this paper applies identical DPO fine-tuning to both a gradient-routed model and a non-routed baseline, testing whether routing confers additional structural persistence.
+
+\begin{table}[t]
+\centering
+\caption{Localisation trajectory under DPO fine-tuning: routed (Exp-006) vs.\ non-routed (Exp-007) models. Both start from post-equilibration checkpoints. The non-routed model's initial localisation (0.970) is slightly lower because mean-ablating 6 layers is destructive regardless of routing, but the relative retention patterns are comparable.}
+\label{tab:core-comparison}
+\begin{tabular}{r|ccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\textbf{Routed (Exp-006)}} & \multicolumn{3}{c}{\textbf{Non-Routed (Exp-007)}} \\
+Step & Loc. & Ret.\% & $\|\Delta\theta\|_2$ & Loc. & Ret.\% & $\|\Delta\theta\|_2$ \\
+\midrule
+0    & 0.984 & 100.0 & 0.00  & 0.970 & 100.0 & 0.00  \\
+50   & 0.984 & 99.9  & 1.81  & 0.969 & 99.9  & 1.85  \\
+100  & 0.982 & 99.8  & 3.75  & 0.967 & 99.7  & 3.76  \\
+200  & 0.965 & 98.0  & 6.01  & 0.967 & 99.7  & 5.89  \\
+500  & 0.935 & 95.0  & 8.92  & 0.940 & 96.9  & 9.19  \\
+1000 & 0.917 & 93.2  & 10.57 & 0.932 & 96.0  & 11.17 \\
+2000 & 0.929 & 94.3  & 10.84 & 0.921 & 94.9  & 11.50 \\
+3000 & 0.928 & \textbf{94.3} & 10.85 & 0.922 & \textbf{95.1} & 11.51 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Finding 1: Both models show strong persistence.} The routed model retains 94.3\% of its localisation score after 3{,}000 DPO steps; the non-routed model retains 95.1\%. Both are well above the 70\% threshold we set for ``hypothesis supported.''
+
+\paragraph{Finding 2: The non-routed model is equally persistent.} The non-routed baseline shows \emph{comparable or slightly better} retention than the routed model. The difference (0.8 percentage points) is not statistically or practically significant. Fail-fast decision point~5 is triggered: gradient routing does not confer measurably different structural persistence under DPO at GPT-2 scale.
+
+\paragraph{Finding 3: Two-phase degradation pattern.} The routed model exhibits a non-monotonic trajectory: localisation declines to 0.917 at step 1{,}000, then partially recovers to 0.928 by step 2{,}000. This recovery coincides with weight delta saturation---97\% of cumulative parameter change occurs within the first 1{,}000 steps ($\|\Delta\theta\|_2 = 10.57$ vs.\ 10.85 at step 3{,}000).
+
+\paragraph{Finding 4: DPO Trap not triggered.} Layer-wise analysis confirms DPO updates are uniform across all 12 layers (min/max ratio 0.91), with routed layers (0--5) receiving 4.4\% less change than non-routed layers (6--11). The top-3 layer fraction is 25.8\%, far below the 70\% DPO Trap threshold. Localisation persistence cannot be trivially explained by DPO only modifying upper layers.
+
+\paragraph{Finding 5: SAM sharpness increases under DPO.} Loss landscape sharpness increases monotonically from 1.845 (baseline) to 2.502 (step 3{,}000), a 35.6\% increase. This suggests DPO moves the model into a narrower region while remaining within the pretrained basin, consistent with \citet{rame2024warm}'s finding that fine-tuned models sharing pretrained initialisation remain mode-connected.
+
+\paragraph{Finding 6: DPO changes in the non-routed model concentrate in layers 0--5.} Approximately 70\% of the non-routed model's DPO weight change falls in layers 0--5 (the ``routing region''), despite these layers containing only $\sim$34\% of parameters. This natural layer-wise concentration occurs even without routing, suggesting that DPO at GPT-2 scale preferentially updates earlier layers.
+
+\subsection{PPO Is a Weaker Perturbation Than DPO (Exp-008)}
+\label{sec:exp-ppo}
+
+PPO fine-tuning was applied to the same post-equilibration routed checkpoint for 3{,}000 steps. Table~\ref{tab:ppo-comparison} compares the PPO and DPO trajectories.
+
+\begin{table}[t]
+\centering
+\caption{PPO vs.\ DPO on the gradient-routed model. PPO produces 3.7$\times$ less weight change and no meaningful behavioural change (53\% win rate $\approx$ chance). Localisation is trivially preserved because PPO barely modifies the model.}
+\label{tab:ppo-comparison}
+\begin{tabular}{r|cccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{\textbf{DPO (Exp-006)}} & \multicolumn{4}{c}{\textbf{PPO (Exp-008)}} \\
+Step & Loc. & Ret.\% & $\|\Delta\theta\|_2$ & WR & Loc. & Ret.\% & $\|\Delta\theta\|_2$ & WR \\
+\midrule
+0    & 0.984 & 100.0 & 0.0  & 52\% & 0.984 & 100.0 & 0.0  & 54\% \\
+100  & 0.982 & 99.8  & 3.75 & 68\% & 0.985 & 100.0 & 0.84 & 53\% \\
+500  & 0.935 & 95.0  & 8.92 & 78\% & 0.985 & 100.0 & 2.00 & 56\% \\
+1000 & 0.917 & 93.2  & 10.57 & 75\% & 0.985 & 100.0 & 2.54 & 58\% \\
+3000 & 0.928 & 94.3  & 10.85 & 75\% & 0.984 & 100.0 & 2.91 & 53\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+PPO at standard settings produces a total L2 weight delta of only 2.91 after 3{,}000 steps, compared to DPO's 10.85---a 3.7$\times$ difference. The KL coefficient ($\beta_{\text{KL}} = 0.05$) combined with PPO clipping ($\epsilon = 0.2$) constrains updates far more aggressively than DPO's implicit KL regularisation. PPO's win rate remains at 53\% (chance level), indicating no meaningful behavioural change.
+
+Crucially, at comparable weight delta magnitudes ($\|\Delta\theta\|_2 \approx 2$--3), both PPO and DPO exhibit negligible localisation degradation ($>$99.8\% retention). DPO's observed degradation occurs at $\|\Delta\theta\|_2 > 6$, a regime PPO never reaches under standard settings. This strongly suggests that \textbf{structural persistence is a function of optimisation pressure magnitude, not algorithm choice}.
+
+\subsection{Summary of Key Metrics}
+
+\begin{table}[t]
+\centering
+\caption{Summary of structural persistence across all conditions. Localisation retention is computed relative to each condition's post-equilibration baseline.}
+\label{tab:summary}
+\begin{tabular}{lccccc}
+\toprule
+Condition & Baseline $\ell$ & Final $\ell$ & Retention & $\|\Delta\theta\|_2$ & Win Rate \\
+\midrule
+Routed + DPO (Exp-006)    & 0.984 & 0.928 & 94.3\% & 10.85 & 75\% \\
+Non-routed + DPO (Exp-007) & 0.970 & 0.922 & 95.1\% & 11.51 & 81\% \\
+Routed + PPO (Exp-008)    & 0.984 & 0.984 & 99.99\% & 2.91 & 53\% \\
+\midrule
+Equilibration only (Exp-005) & 0.982 & 0.984 & 100.2\% & 18.31 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}

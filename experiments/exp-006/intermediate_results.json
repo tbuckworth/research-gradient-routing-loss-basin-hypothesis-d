@@ -1,0 +1,54 @@
+{
+  "n_measurements": 8,
+  "elapsed_s": 962.0510311126709,
+  "measurements": [
+    {
+      "step": 0,
+      "localisation_score": 0.984440364002912,
+      "weight_delta_l2": 0.0,
+      "preference_win_rate": 0.52
+    },
+    {
+      "step": 50,
+      "localisation_score": 0.9835713287551187,
+      "weight_delta_l2": 1.8089509953263394,
+      "preference_win_rate": 0.64
+    },
+    {
+      "step": 100,
+      "localisation_score": 0.9823203709262497,
+      "weight_delta_l2": 3.7533922802511093,
+      "preference_win_rate": 0.68
+    },
+    {
+      "step": 200,
+      "localisation_score": 0.9645443888931649,
+      "weight_delta_l2": 6.01250043005198,
+      "preference_win_rate": 0.69
+    },
+    {
+      "step": 500,
+      "localisation_score": 0.935038588607455,
+      "weight_delta_l2": 8.922469023427128,
+      "preference_win_rate": 0.78
+    },
+    {
+      "step": 1000,
+      "localisation_score": 0.9172686552415522,
+      "weight_delta_l2": 10.572617670539307,
+      "preference_win_rate": 0.75
+    },
+    {
+      "step": 2000,
+      "localisation_score": 0.928749990538822,
+      "weight_delta_l2": 10.843904808587615,
+      "preference_win_rate": 0.75
+    },
+    {
+      "step": 3000,
+      "localisation_score": 0.928073750954437,
+      "weight_delta_l2": 10.848188971482694,
+      "preference_win_rate": 0.75
+    }
+  ]
+}

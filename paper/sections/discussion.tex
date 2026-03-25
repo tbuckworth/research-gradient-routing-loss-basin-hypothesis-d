@@ -1,0 +1,61 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The Loss Basin Hypothesis Is Not Confirmed at GPT-2 Scale}
+
+Our central finding is that gradient routing does not confer measurably different structural persistence under RL compared to standard pretraining at GPT-2 124M scale. The routed model retains 94.3\% of its localisation after 3{,}000 DPO steps; the non-routed baseline retains 95.1\%. Both trajectories show the same qualitative pattern: gradual decline during active learning (steps 0--1{,}000), followed by stabilisation as weight deltas saturate.
+
+This does not mean gradient routing is ineffective---it demonstrably creates strong structural separation (localisation 0.982) that survives mask removal and RL fine-tuning. Rather, the persistence appears to be a generic property of pretrained transformer weights under moderate optimisation pressure, not a routing-specific loss basin effect. The ``loss basin'' that preserves structure is the standard pretraining basin, not an additional routing-induced basin.
+
+\subsection{Why Persistence Is Generic}
+
+Several factors explain why structural persistence is not routing-specific at this scale:
+
+\paragraph{Weight delta magnitude dominates.} The strongest predictor of localisation degradation is the cumulative L2 weight delta, regardless of algorithm or routing status. At $\|\Delta\theta\|_2 < 3$, both PPO and DPO show $>$99.8\% retention on both routed and non-routed models. At $\|\Delta\theta\|_2 \approx 11$, both routed and non-routed models under DPO show $\sim$94--95\% retention. The relationship between weight delta and localisation degradation appears to be approximately universal across the conditions we tested.
+
+\paragraph{DPO saturates quickly.} 97\% of DPO's cumulative weight change occurs within the first 1{,}000 of 3{,}000 steps, after which the cosine learning rate schedule and reward convergence halt further parameter movement. This early saturation limits the total perturbation that DPO can deliver, placing a ceiling on observable degradation regardless of model structure.
+
+\paragraph{GPT-2's representation is already structured.} Even without gradient routing, GPT-2 exhibits substantial capability localisation: mean-ablating layers 0--5 selectively disrupts some capabilities more than others (the non-routed baseline has $\ell = 0.970$). Gradient routing amplifies this natural structure (from 0.970 to 0.982), but the increment is modest. The pretrained loss basin that maintains the natural structure also maintains the routed structure.
+
+\subsection{What Our Negative Result Does and Does Not Show}
+
+\paragraph{What it shows:}
+\begin{itemize}[nosep]
+    \item Gradient routing structure persists under DPO and PPO at GPT-2 scale.
+    \item This persistence is a generic pretrained-weights property, not routing-specific.
+    \item Mask removal is safe: no gradient shock, no structural degradation.
+    \item PPO at standard settings is a dramatically weaker perturbation than DPO (3.7$\times$ less weight change), challenging the assumption that on-policy RL is structurally more disruptive.
+    \item DPO weight changes at GPT-2 scale are uniformly distributed across layers, contradicting the upper-layer concentration reported by \citet{raina2025dsteer} for larger models.
+\end{itemize}
+
+\paragraph{What it does not show:}
+\begin{itemize}[nosep]
+    \item That routing would fail to create a specific loss basin at larger scales. The modest 1.2 percentage-point localisation difference between routed and non-routed models (0.982 vs.\ 0.970) might widen substantially in larger models with more specialised representations.
+    \item That routing is unnecessary. Even if persistence is generic, gradient routing provides the \emph{initial} structural separation that is being preserved. Without routing, there is no designated subnetwork to persist.
+    \item That stronger RL perturbations would produce the same result. DPO's saturation at $\|\Delta\theta\|_2 \approx 11$ may not represent the maximum perturbation that production-scale RL can deliver.
+\end{itemize}
+
+\subsection{Implications for AI Safety Practice}
+
+\paragraph{Mask removal is safe.} Our equilibration control (Exp-005) and DPO experiments demonstrate that practitioners can apply gradient routing during an initial training phase, remove the masks, and proceed with standard RL fine-tuning without losing structural separation. The routing structure self-maintains through at least 3{,}000 DPO steps.
+
+\paragraph{But routing does not provide special RL-resistance.} Practitioners should not assume gradient routing creates a privileged structural configuration that is harder for RL to disrupt than other pretrained features. At GPT-2 scale, the same persistence observed for routed structure would be expected for any well-established feature of the pretrained model. This aligns with findings from \citet{openai2025helpful_features} and \citet{openai2025persona_features} that fine-tuning suppresses but does not destroy prior features.
+
+\paragraph{PPO-based RLHF is structurally conservative.} Standard PPO with KL constraint ($\beta_{\text{KL}} = 0.05$) barely modifies GPT-2 at the settings tested, producing only 2.91 L2 weight delta vs.\ DPO's 10.85. This suggests that standard RLHF pipelines using PPO are unlikely to disrupt any pretrained structural feature, including gradient-routed subnetworks. The risk to routing structure comes from more aggressive optimisation (lower KL penalty, higher learning rate, or reward hacking scenarios \cite{anthropic2025reward_hacking}), not from standard deployment.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+We acknowledge several significant limitations, informed by our pre-mortem risk analysis.
+
+\paragraph{Scale limitation (GPT-2 124M only).} All experiments use a single model scale. GPT-2 124M has highly distributed representations where gradient routing produces only a modest localisation increment over the non-routed baseline (0.982 vs.\ 0.970). Larger models with more specialised representations may exhibit qualitatively different dynamics---gradient routing might create a genuinely deeper basin when operating on more modular architectures. Our results should not be extrapolated beyond GPT-2 scale without additional evidence.
+
+\paragraph{DPO saturation limits perturbation strength.} DPO's early saturation (97\% of weight change in the first 1{,}000 steps) means we tested persistence under a relatively modest perturbation ($\|\Delta\theta\|_2 \approx 11$, relative L2 $\approx 0.007$). Production-scale RL with reward hacking \cite{anthropic2025reward_hacking} or extended training may produce substantially larger perturbations that could differentiate routed from non-routed models.
+
+\paragraph{Single capability split and mask topology.} We tested only toxicity generation with a mixed MLP+attention topology in layers 0--5. Different capabilities, topologies, or routing strengths might produce different results. The ``loss basin'' depth may depend on the match between capability structure and mask topology in ways our single configuration does not capture.
+
+\paragraph{The DPO Trap was avoided but not fully resolved.} While our layer-wise analysis shows DPO updates are uniformly distributed at GPT-2 scale (ruling out the trivial explanation that DPO only modifies upper layers), our result that persistence is generic raises a related concern identified in our pre-mortem (Scenario 1): the positive persistence result for the routed model tells us nothing specific about routing because the non-routed model shows the same pattern. The finding is informative as a negative result but does not advance understanding of gradient routing's loss landscape effects.
+
+\paragraph{No mode connectivity or mechanistic analysis.} We did not perform linear mode connectivity tests or mechanistic circuit analysis (attribution graphs, crosscoders). These tools could reveal whether routing creates qualitatively different internal structure even if our aggregate localisation metric does not detect a difference. SAM sharpness measurements show the loss landscape becomes sharper under DPO (+35.6\%), but we cannot determine whether this sharpening differs between routed and non-routed models.
+
+\paragraph{Perplexity degradation.} The routed model has elevated baseline perplexity (406.4 vs.\ $\sim$30--40 for standard GPT-2), and DPO further increases it to 689.2. This substantial capability tax means our experiments test routing persistence in a partially degraded model, which may not represent the regime relevant to production deployment.

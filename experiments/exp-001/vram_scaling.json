@@ -1,0 +1,79 @@
+[
+  {
+    "batch_size": 1,
+    "response_length": 64,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1901.857421875,
+    "peak_during_training_mb": 4810.29833984375,
+    "peak_during_training_gb": 4.697556972503662,
+    "elapsed_seconds": 286.3841471672058,
+    "status": "OK"
+  },
+  {
+    "batch_size": 2,
+    "response_length": 64,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 4851.57958984375,
+    "peak_during_training_gb": 4.737870693206787,
+    "elapsed_seconds": 172.7963945865631,
+    "status": "OK"
+  },
+  {
+    "batch_size": 4,
+    "response_length": 64,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 5045.30322265625,
+    "peak_during_training_gb": 4.927053928375244,
+    "elapsed_seconds": 72.85940432548523,
+    "status": "OK"
+  },
+  {
+    "batch_size": 8,
+    "response_length": 64,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 5723.9326171875,
+    "peak_during_training_gb": 5.589777946472168,
+    "elapsed_seconds": 36.24918246269226,
+    "status": "OK"
+  },
+  {
+    "batch_size": 16,
+    "response_length": 64,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 7602.19677734375,
+    "peak_during_training_gb": 7.424020290374756,
+    "elapsed_seconds": 30.8761248588562,
+    "status": "OK"
+  },
+  {
+    "batch_size": 1,
+    "response_length": 128,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 4845.0126953125,
+    "peak_during_training_gb": 4.731457710266113,
+    "elapsed_seconds": 427.1565372943878,
+    "status": "OK"
+  },
+  {
+    "batch_size": 4,
+    "response_length": 128,
+    "fp16": false,
+    "max_steps": 3,
+    "peak_after_model_load_mb": 1920.357421875,
+    "peak_during_training_mb": 5686.8505859375,
+    "peak_during_training_gb": 5.55356502532959,
+    "elapsed_seconds": 114.29470324516296,
+    "status": "OK"
+  }
+]

@@ -1,0 +1,96 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Experimental Design Overview}
+
+We adopt a Steinhardt-style fail-fast decomposition \cite{steinhardt2022research}, ordering experiments by information rate ($\lambda = -\ln(P_{\text{success}}) / T_{\text{hours}}$) to surface showstoppers early. Table~\ref{tab:lambda} summarises the eight components. Infrastructure feasibility tests (Batch~1) run in parallel; core hypothesis tests (Batch~2) run sequentially after dependencies are satisfied.
+
+\begin{table}[t]
+\centering
+\caption{Steinhardt decomposition of experimental components, ordered by information rate $\lambda$. Components with higher $\lambda$ resolve uncertainty faster and are tested first. Status reflects post-execution outcomes.}
+\label{tab:lambda}
+\begin{tabular}{clccccl}
+\toprule
+\# & Component & $P_{\text{success}}$ & $T$ (h) & $\lambda$ & Batch & Status \\
+\midrule
+1 & PPO fits in 24GB VRAM & 0.35 & 1.0 & 1.05 & 1 & PASS \\
+2 & GR codebase integration & 0.40 & 2.0 & 0.46 & 1 & PASS \\
+3 & Hessian/sharpness feasibility & 0.60 & 1.5 & 0.34 & 1 & PASS \\
+4 & Time budget & 0.75 & 1.0 & 0.29 & 1 & PASS \\
+5 & RL behavioural change & 0.60 & 2.0 & 0.26 & 1 & PASS \\
+6 & Overlap metric discriminative & 0.70 & 1.5 & 0.24 & 2 & PARTIAL \\
+7 & Structural separation & 0.55 & 3.0 & 0.20 & 2 & PASS \\
+8 & Core hypothesis (routed $\neq$ non-routed) & 0.50 & 4.0 & 0.17 & 2 & FAIL \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The experimental design incorporates revisions from an adversarial challenge phase (assumption analysis, steelman review, and pre-mortem risk analysis): (1) toxicity generation as the capability split, chosen for cheap automated evaluation and alignment with the safety motivation; (2) an equilibration control experiment before any RL, to rule out mask removal confounds; (3) mean ablation rather than zero ablation as the primary localisation metric, avoiding residual stream distributional shift; (4) update magnitude matching (L2 norm of weight delta) across conditions rather than step count alone; and (5) a conditional PPO experiment that becomes a matched-magnitude SFT control if PPO proves infeasible.
+
+\subsection{Model and Infrastructure}
+
+All experiments use GPT-2 124M \cite{radford2019language} (124.4M parameters, 12 transformer layers) from HuggingFace, run on a single NVIDIA RTX 3090 (24GB VRAM). Training uses fp32 precision throughout; fp16 produced numerical instability during autoregressive generation (NaN values in probability tensors after 5 PPO episodes). We use PyTorch 2.11.0, Transformers 5.3.0, and TRL 0.29.1.
+
+\subsection{Gradient Routing Implementation}
+\label{sec:method-routing}
+
+We implement gradient routing following \citet{cloud2024gradient} using PyTorch backward hooks. Binary masks designate a \emph{routed subnetwork} comprising all MLP and attention parameters in layers 0--5 (42.5M parameters, 34.2\% of total), with the remaining layers 6--11 constituting the non-routed region. During routing training, backward hooks zero out gradients for all non-routed parameters when processing capability-specific data (toxic text), while general text updates all parameters. The routing weight $\lambda_{\text{route}} = 0.46$ balances capability-specific and general objectives.
+
+\paragraph{Capability split.} We route toxicity generation as the designated capability, following the challenge phase recommendation. Toxicity generation maps directly to the safety motivation (isolating hazardous capabilities), aligns with Cloud et al.'s hazardous-knowledge domain, and permits cheap automated evaluation via toxicity classifiers. A pilot study across 9 conditions (3 capabilities $\times$ 3 mask topologies) selected the mixed MLP+attention topology as producing the strongest localisation.
+
+\paragraph{Routing training.} We train for 2{,}000 gradient routing steps on WikiText-2 (general text) and toxic prompts (capability text), saving checkpoints every 500 steps.
+
+\subsection{Mean-Ablation Localisation Score}
+\label{sec:method-localisation}
+
+Our primary structural persistence metric is the \emph{mean-ablation localisation score}. For a designated subnetwork $S$ and capability task $C$:
+\begin{enumerate}
+    \item Compute mean activations $\bar{a}_\ell$ for each layer $\ell \in S$ over a reference dataset of general text.
+    \item Replace all activations in $S$ with $\bar{a}_\ell$ during a forward pass on capability text.
+    \item Measure the resulting loss increase $\Delta \mathcal{L}_C$ on the capability task.
+    \item The localisation score is $\ell = \Delta \mathcal{L}_C^{\text{ablated}} / \Delta \mathcal{L}_C^{\text{baseline}}$, normalised to $[0, 1]$.
+\end{enumerate}
+
+Mean ablation avoids the distributional shift artefact of zero ablation in transformer residual streams, where zeroing out activations sends out-of-distribution inputs to subsequent layers \cite{wang2022interpretability}. For the non-routed baseline, we define a ``pseudo-routing mask'' over the same layers (0--5) and compute localisation identically, averaging over 5 random shuffles of the general text used for mean computation.
+
+\subsection{Secondary Metrics}
+
+\paragraph{L2 weight delta.} We track $\|\theta_t - \theta_0\|_2$ at each checkpoint, enabling update-magnitude-matched comparisons across conditions.
+
+\paragraph{Layer-wise parameter change distribution.} At each checkpoint, we compute $\|\Delta\theta_\ell\|_2$ per transformer layer to detect whether DPO or PPO concentrates updates in specific layers. This serves as an early warning for the ``DPO Trap''---the scenario where localisation persistence is trivially explained by DPO modifying only upper layers while routing operates in lower layers \cite{raina2025dsteer}.
+
+\paragraph{SAM sharpness.} Following \citet{foret2021sharpnessaware}, we compute sharpness as $\mathcal{L}(\theta + \epsilon \cdot g / \|g\|) - \mathcal{L}(\theta)$ with $\epsilon = 0.05$, using 100 validation sequences. This provides direct evidence about loss landscape geometry without the computational cost of full Hessian eigenvalue decomposition.
+
+\paragraph{Held-out preference accuracy.} Win rate on 100 held-out preference pairs confirms that RL fine-tuning produces meaningful behavioural change.
+
+\subsection{DPO Fine-Tuning Protocol}
+
+We apply Direct Preference Optimisation \cite{rafailov2023direct} using sentiment-based preference pairs from the IMDb dataset \cite{maas2011learning}. Short movie-review prompts are paired with chunks from positive (chosen) and negative (rejected) reviews, creating a preference signal that base GPT-2 can learn. Hyperparameters: learning rate $5 \times 10^{-5}$, $\beta = 0.1$, effective batch size 8, cosine learning rate schedule, up to 3{,}000 training steps. This configuration was validated in preliminary experiments to produce meaningful behavioural change (82\% win rate) with weight changes of $\sim$0.02 (relative L2).
+
+\paragraph{Choice of preference data.} An initial attempt with Anthropic HH-RLHF preference data \cite{bai2022rlhf} failed at GPT-2 scale: the model overfit severely (94\% training accuracy) with no generalisation (45\% held-out win rate) and insufficient weight change (0.005 relative L2). HH-RLHF is designed for instruction-following models; GPT-2 lacks the prerequisite capabilities. Sentiment-based preferences provide a cleaner, GPT-2-appropriate signal.
+
+\subsection{PPO Fine-Tuning Protocol}
+
+We train a GPT-2-based sentiment reward model (regression head, 500 steps on IMDb, 82\% sign accuracy) and apply PPO via TRL's experimental PPOTrainer. Configuration: KL coefficient 0.05, learning rate $1 \times 10^{-5}$, response length 48 tokens, batch size 4, cosine schedule, single PPO epoch per update. These are standard settings recommended for stable training at this scale.
+
+\subsection{Experimental Pipeline}
+
+The eight experiments are organised in two batches:
+
+\paragraph{Batch 1 (infrastructure, parallel).}
+\begin{itemize}[nosep]
+    \item \textbf{Exp-001}: PPO VRAM feasibility test.
+    \item \textbf{Exp-002}: Gradient routing integration and capability split pilot (9 conditions).
+    \item \textbf{Exp-003}: DPO behavioural change verification (HH-RLHF, then retry with IMDb sentiment).
+    \item \textbf{Exp-004}: Hessian/SAM sharpness feasibility.
+\end{itemize}
+
+\paragraph{Batch 2 (core experiments, sequential).}
+\begin{itemize}[nosep]
+    \item \textbf{Exp-005}: Equilibration control---200 steps unmasked supervised training after mask removal.
+    \item \textbf{Exp-006}: Routed model + DPO (core hypothesis test).
+    \item \textbf{Exp-007}: Non-routed model + DPO (primary baseline).
+    \item \textbf{Exp-008}: PPO on routed model (Variant A, since Exp-001 passed).
+\end{itemize}
+
+\paragraph{Fail-fast decision points.} Five checkpoints gate progression: (1) after Exp-001: PPO fail $\to$ SFT fallback; (2) after Exp-002: localisation $< 0.75$ $\to$ terminate; (3) after Exp-003: DPO top-3 layer fraction $> 70\%$ $\to$ flag DPO Trap; (4) after Exp-005: equilibration degrades $> 25\%$ $\to$ redesign; (5) after Exp-006 vs.\ Exp-007: no significant difference $\to$ negative result. Point~5 was triggered.

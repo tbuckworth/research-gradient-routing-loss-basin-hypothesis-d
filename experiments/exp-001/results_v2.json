@@ -1,0 +1,56 @@
+{
+  "test": "PPO VRAM Feasibility",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "gpu_total_mb": 24124.1875,
+  "stages": {
+    "tokenizer": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "policy_model": [
+      475.462890625,
+      475.462890625,
+      530.0
+    ],
+    "ref_model": [
+      950.92578125,
+      950.92578125,
+      1038.0
+    ],
+    "value_model": [
+      1426.3916015625,
+      1426.3916015625,
+      1546.0
+    ],
+    "reward_model": [
+      1901.857421875,
+      1901.857421875,
+      2054.0
+    ],
+    "dataset": [
+      1901.857421875,
+      1901.857421875,
+      2054.0
+    ],
+    "trainer_created": [
+      1901.857421875,
+      1901.857421875,
+      2054.0
+    ],
+    "training": [
+      3822.10986328125,
+      4810.08154296875,
+      4174.0
+    ]
+  },
+  "verdict": "PASS",
+  "error": null,
+  "policy_params": 124439808,
+  "peak_after_model_load_mb": 1901.857421875,
+  "peak_during_training_mb": 4810.08154296875,
+  "training_completed": true,
+  "final_peak_vram_mb": 4810.08154296875,
+  "final_peak_vram_gb": 4.69734525680542,
+  "duration_seconds": 442.4523334503174
+}

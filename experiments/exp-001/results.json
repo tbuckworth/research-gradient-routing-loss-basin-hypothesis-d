@@ -1,0 +1,48 @@
+{
+  "test": "PPO VRAM Feasibility",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "gpu_total_mb": 24124.1875,
+  "stages": {
+    "tokenizer": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "policy_model": [
+      243.4814453125,
+      243.4814453125,
+      256.0
+    ],
+    "ref_model": [
+      487.837890625,
+      487.837890625,
+      510.0
+    ],
+    "value_model": [
+      733.07080078125,
+      733.07080078125,
+      744.0
+    ],
+    "reward_model": [
+      978.3037109375,
+      978.3037109375,
+      998.0
+    ],
+    "dataset": [
+      978.3037109375,
+      978.3037109375,
+      998.0
+    ],
+    "trainer_created": [
+      978.3037109375,
+      978.3037109375,
+      998.0
+    ]
+  },
+  "verdict": "FAIL",
+  "error": null,
+  "policy_params": 124439808,
+  "peak_after_model_load_mb": 978.3037109375,
+  "failure_reason": "Training failed: CUDA error: device-side assert triggered\nSearch for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+  "duration_seconds": 61.20206427574158
+}

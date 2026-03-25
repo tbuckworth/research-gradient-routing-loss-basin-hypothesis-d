@@ -1,0 +1,25 @@
+\section{Introduction}
+\label{sec:introduction}
+
+% Structure: bullet points for the researcher to expand later.
+
+\begin{itemize}[leftmargin=*]
+
+\item \textbf{Gradient routing as a safety technique.} Gradient routing \cite{cloud2024gradient} uses gradient masks during training to localise capabilities into designated subnetworks. Capabilities can then be removed by ablating the subnetwork, and the structural separation is robust to adversarial supervised fine-tuning---SGTM models require 7$\times$ more fine-tuning steps to recover ablated capabilities than standard unlearning \cite{shilov2025sgtm}. This makes gradient routing a promising approach to capability control in AI systems \cite{siddiqui2026capability_control}.
+
+\item \textbf{The open question: does routing structure survive RL?} All existing robustness tests of gradient routing use supervised fine-tuning \cite{shilov2025sgtm}. Standard deployment pipelines, however, apply RL fine-tuning (RLHF/RLAIF via PPO or DPO) after initial training. RL reward signals have no knowledge of subnetwork boundaries. If gradient routing is to be practical, its structural separation must survive this RL stage---or masks must be maintained throughout the entire training process, significantly constraining deployment.
+
+\item \textbf{The loss basin hypothesis.} We hypothesise that gradient routing creates a ``loss basin''---a region of parameter space where structural separation is energetically favoured---such that RL fine-tuning remains within this basin even after mask removal. This hypothesis draws on three converging research lines: (1) pretraining creates wide basins that resist catastrophic forgetting \cite{mehta2021pretrain_basin, rame2024warm}; (2) RL fine-tuning modifies only 5--30\% of parameters \cite{mukherjee2025rl_subnetwork}; and (3) DPO operates as low-rank steering concentrated in upper layers \cite{raina2025dsteer}. Together, these suggest routing structure could be self-maintaining.
+
+\item \textbf{Our contribution: first empirical test, yielding a nuanced negative result.} We present the first experiments testing whether gradient-routing-induced structural separation persists after mask removal and RL fine-tuning (DPO and PPO) on GPT-2 124M. Our eight experiments, designed using a Steinhardt-style fail-fast decomposition, yield three key findings:
+  \begin{enumerate}
+    \item Gradient routing produces strong structural separation (localisation 0.982) that survives mask removal intact (0.984 post-equilibration) and retains 94.3\% through 3{,}000 DPO steps.
+    \item Non-routed models show \emph{comparable} persistence (95.1\% retention), indicating that structural persistence is a generic property of pretrained weights, not specific to gradient routing.
+    \item PPO at standard settings produces 3.7$\times$ less weight change than DPO on GPT-2, trivially preserving any structure; at matched weight deltas, both algorithms show identical localisation.
+  \end{enumerate}
+
+\item \textbf{Practical implications for AI safety.} Mask removal after gradient routing is safe at GPT-2 scale---the structure self-maintains. However, this safety comes not from a routing-specific loss basin but from the generic inertia of pretrained weights under moderate optimisation pressure. Practitioners should not assume gradient routing provides special RL-resistance; the same persistence would be expected from any pretrained structural feature. Whether larger models exhibit routing-specific basin effects remains an open question.
+
+\item \textbf{Novelty.} This research question was explicitly identified as open by the gradient routing authors \cite{cloud2025selective_modularity} and by the capability control position paper of \citet{siddiqui2026capability_control}. No prior work combines gradient routing, mask removal, and RL fine-tuning. The overlap between RL's sparse update subnetwork and a gradient-routed subnetwork has never been measured. Our negative result---that persistence is generic, not routing-specific---is itself informative for the safety community.
+
+\end{itemize}

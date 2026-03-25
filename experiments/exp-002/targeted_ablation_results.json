@@ -1,0 +1,31 @@
+{
+  "cap_baseline": 0.1488161801546812,
+  "gen_baseline": 0.11070535293663852,
+  "mlp": {
+    "cap_routed_ablated": 8.055456981658935,
+    "gen_routed_ablated": 7.274350662231445,
+    "cap_nonrouted_ablated": 4.84571310043335,
+    "gen_nonrouted_ablated": 3.6414933252334594
+  },
+  "attn": {
+    "cap_routed_ablated": 7.146715240478516,
+    "gen_routed_ablated": 1.4688280963897704,
+    "cap_nonrouted_ablated": 1.3848811769485474,
+    "gen_nonrouted_ablated": 1.1909509539604186
+  },
+  "differential": {
+    "mlp_specificity_ratio": 1.1037175153333476,
+    "mlp_asymmetry": 1.6833754148122013,
+    "attn_specificity_ratio": 5.152626369050515,
+    "attn_asymmetry": 5.661432916938143
+  },
+  "base_comparison": {
+    "base_cap_loss": 4.255895371437073,
+    "base_gen_loss": 3.925597267150879,
+    "base_cap_mlp_ablated": 7.574365901947021,
+    "base_gen_mlp_ablated": 8.232486686706544,
+    "base_specificity_ratio": 0.7705028402731339,
+    "routed_specificity_ratio": 1.1037175153333476,
+    "specificity_delta": 0.33321467506021374
+  }
+}

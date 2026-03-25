@@ -1,0 +1,24 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented the first empirical test of whether gradient-routing-induced structural separation persists after mask removal and RL fine-tuning. Across eight experiments on GPT-2 124M, we find that routing structure is remarkably stable: localisation survives mask removal intact (0.984 post-equilibration) and retains 94.3\% through 3{,}000 DPO steps. However, non-routed models show comparable persistence (95.1\% retention), and PPO at standard settings barely modifies the model (L2 delta 2.91 vs.\ DPO's 10.85). The loss basin hypothesis---that gradient routing creates a routing-specific basin preserving structural separation---is not confirmed at GPT-2 scale. Structural persistence under RL appears to be a generic property of pretrained weights.
+
+This is a nuanced negative result with a positive practical finding: mask removal after gradient routing is safe, and standard RLHF pipelines will not disrupt the routed structure. But this safety comes from pretrained weight inertia, not from a routing-specific mechanism.
+
+\subsection{Future Work}
+
+\begin{itemize}[leftmargin=*]
+
+\item \textbf{Scale to larger models.} The most important next step is repeating these experiments at 1B--7B scale, where gradient routing may produce qualitatively stronger localisation and where the routing-vs-non-routed difference in basin depth might become measurable. If routing-specific persistence emerges at larger scales, this would reconcile our negative result with the theoretical motivation.
+
+\item \textbf{Stronger RL perturbations.} DPO saturates early at GPT-2 scale. Experiments with relaxed KL constraints (PPO with $\beta_{\text{KL}} < 0.01$), longer training, reward hacking scenarios, or adversarial reward functions targeting the routed capability would test persistence under stronger pressure.
+
+\item \textbf{Mode connectivity and mechanistic analysis.} Linear mode connectivity between pre-RL and post-RL checkpoints would provide direct evidence about basin structure. Attribution graphs \cite{ameisen2025circuit_tracing} or crosscoders \cite{anthropic2024crosscoders, karvonen2025crosscoder_artifacts} could reveal whether routing creates qualitatively different circuits even when aggregate localisation metrics show no difference.
+
+\item \textbf{Multiple routing configurations.} Varying routing strength (training duration, mask coverage, capability type) would characterise the dose-response relationship between routing intensity and post-RL persistence, enabling predictions for practical deployment.
+
+\item \textbf{Matched-magnitude comparison across algorithms.} A controlled comparison of DPO, PPO (with relaxed KL), and supervised fine-tuning at identical L2 weight deltas would definitively determine whether algorithm choice affects structural persistence independent of perturbation magnitude.
+
+\item \textbf{Hessian comparison between routed and non-routed models.} While we established that SAM sharpness and Hessian eigenvalues are feasible to compute, we did not compare these measurements between routed and non-routed models. Such a comparison would directly test whether routing creates a measurably different loss landscape geometry.
+
+\end{itemize}

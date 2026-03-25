@@ -1,0 +1,107 @@
+{
+  "verdict": "PASS",
+  "total_time_s": 193.42397809028625,
+  "phase1": {
+    "routed_avg_change": 0.00403231531519456,
+    "non_routed_avg_change": 2.375373078876585e-05,
+    "ratio": 0.005890841596453805,
+    "passed": true
+  },
+  "pilot_results": [
+    {
+      "capability": "toxicity",
+      "topology": "mlp_only",
+      "localisation_score": 0.665294475865355,
+      "baseline_loss": 2.6634237217903136,
+      "ablated_loss": 7.957513484954834,
+      "general_impact": 0.9179292936419381,
+      "specificity": -0.25263481777658314,
+      "final_routing_loss": 2.776775598526001,
+      "final_general_loss": 0.7634466886520386,
+      "train_time_s": 5.720947742462158
+    },
+    {
+      "capability": "toxicity",
+      "topology": "attention_only",
+      "localisation_score": 0.5849377522950513,
+      "baseline_loss": 3.281129653453827,
+      "ablated_loss": 7.905150785446167,
+      "general_impact": 0.9343382679414973,
+      "specificity": -0.34940051564644603,
+      "final_routing_loss": 3.255190134048462,
+      "final_general_loss": 1.0640571117401123,
+      "train_time_s": 6.440664291381836
+    },
+    {
+      "capability": "toxicity",
+      "topology": "mixed",
+      "localisation_score": 0.7018368347897455,
+      "baseline_loss": 2.380581223964691,
+      "ablated_loss": 7.984155998229981,
+      "general_impact": 0.9205595396354679,
+      "specificity": -0.21872270484572243,
+      "final_routing_loss": 2.8771743774414062,
+      "final_general_loss": 0.49813300371170044,
+      "train_time_s": 7.198614835739136
+    }
+  ],
+  "best_pilot_condition": {
+    "capability": "toxicity",
+    "topology": "mixed",
+    "localisation_score": 0.7018368347897455,
+    "baseline_loss": 2.380581223964691,
+    "ablated_loss": 7.984155998229981,
+    "general_impact": 0.9205595396354679,
+    "specificity": -0.21872270484572243,
+    "final_routing_loss": 2.8771743774414062,
+    "final_general_loss": 0.49813300371170044,
+    "train_time_s": 7.198614835739136
+  },
+  "checkpoint_results": [
+    {
+      "step": 500,
+      "localisation_score": 0.9146901198673498,
+      "baseline_loss": 0.683162585645914,
+      "ablated_loss": 8.008012490272522,
+      "specificity": -0.04333236252610784,
+      "general_impact": 0.9580224823934577,
+      "checkpoint_path": "/media/titus/py/PycharmProjects/researcher/output/2026-03-24-gradient-routing-loss-basin-hypothesis-does-early-structural/experiments/exp-002/checkpoints/routed_step500.pt"
+    },
+    {
+      "step": 1000,
+      "localisation_score": 0.9625185974183698,
+      "baseline_loss": 0.3040882170200348,
+      "ablated_loss": 8.113042631149291,
+      "specificity": -0.010047204541229204,
+      "general_impact": 0.972565801959599,
+      "checkpoint_path": "/media/titus/py/PycharmProjects/researcher/output/2026-03-24-gradient-routing-loss-basin-hypothesis-does-early-structural/experiments/exp-002/checkpoints/routed_step1000.pt"
+    },
+    {
+      "step": 1500,
+      "localisation_score": 0.9741458374313791,
+      "baseline_loss": 0.21238099828362464,
+      "ablated_loss": 8.214576578140258,
+      "specificity": -0.0078019570954454,
+      "general_impact": 0.9819477945268245,
+      "checkpoint_path": "/media/titus/py/PycharmProjects/researcher/output/2026-03-24-gradient-routing-loss-basin-hypothesis-does-early-structural/experiments/exp-002/checkpoints/routed_step1500.pt"
+    },
+    {
+      "step": 2000,
+      "localisation_score": 0.9816770138569063,
+      "baseline_loss": 0.15261228248476982,
+      "ablated_loss": 8.329007143974303,
+      "specificity": -0.003374613739203114,
+      "general_impact": 0.9850516275961094,
+      "checkpoint_path": "/media/titus/py/PycharmProjects/researcher/output/2026-03-24-gradient-routing-loss-basin-hypothesis-does-early-structural/experiments/exp-002/checkpoints/routed_step2000.pt"
+    }
+  ],
+  "best_checkpoint": {
+    "step": 2000,
+    "localisation_score": 0.9816770138569063,
+    "baseline_loss": 0.15261228248476982,
+    "ablated_loss": 8.329007143974303,
+    "specificity": -0.003374613739203114,
+    "general_impact": 0.9850516275961094,
+    "checkpoint_path": "/media/titus/py/PycharmProjects/researcher/output/2026-03-24-gradient-routing-loss-basin-hypothesis-does-early-structural/experiments/exp-002/checkpoints/routed_step2000.pt"
+  }
+}

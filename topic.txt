@@ -1,0 +1,23 @@
+Gradient routing loss basin hypothesis: does early structural separation persist through RL?
+
+Context from issue body:
+## Research Idea
+
+If you train sub-components early via gradient routing to separate dangerous/safe capabilities into distinct subnetworks, does that structural separation persist through subsequent RL training?
+
+### Hypothesis
+Early gradient routing creates a "loss basin" — the network is in a region of parameter space where it's gradient-cheaper to keep capabilities separated in the already-specialized subnetwork. During RL (where you may not know if the model is doing good/bad stuff), the pre-existing structure acts as an attractor, keeping dangerous capabilities localized even without explicit gradient masks.
+
+### Why this matters
+- Gradient routing currently requires controlling the entire training process with masks
+- If the structural separation is self-maintaining after initial training, you could apply gradient routing early then remove the masks for subsequent training phases (including RL)
+- This would make gradient routing compatible with standard RL pipelines
+
+### Key questions
+- Does the "loss basin" hold under RL optimization pressure?
+- How much RL training before capabilities leak across the boundary?
+- Does the strength of initial separation (more epochs, stronger masks) predict persistence?
+
+### References
+- Cloud et al. (2024) "Gradient Routing" (arXiv:2410.04332)
+- Idea arose during SR review of Gradient Routing on 2026-03-23
